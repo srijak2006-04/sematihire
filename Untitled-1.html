@@ -1,0 +1,1906 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SemantiHire — AI Resume Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --green: #22c55e;
+  --green-dark: #15803d;
+  --green-light: #86efac;
+  --blue: #3b82f6;
+  --blue-dark: #1d4ed8;
+  --blue-light: #93c5fd;
+  --red: #ef4444;
+  --red-light: #fca5a5;
+  --yellow: #eab308;
+  --yellow-light: #fde047;
+  --brown: #92400e;
+  --brown-light: #b45309;
+  --beige: #d4a96a;
+  --beige-light: #f5deb3;
+  --bg: #0a0f0a;
+  --bg2: #111811;
+  --bg3: #1a2a1a;
+  --card: rgba(20,35,20,0.85);
+  --card-border: rgba(34,197,94,0.18);
+  --text: #e8f5e9;
+  --text-muted: #7da57d;
+  --glass: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.08);
+  --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  --radius: 16px;
+}
+[data-theme="light"] {
+  --bg: #f0f7f0;
+  --bg2: #e4f0e4;
+  --bg3: #d4e8d4;
+  --card: rgba(255,255,255,0.9);
+  --card-border: rgba(34,197,94,0.3);
+  --text: #1a2e1a;
+  --text-muted: #4a7a4a;
+  --glass: rgba(255,255,255,0.6);
+  --glass-border: rgba(34,197,94,0.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Outfit',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+  min-height:100vh;
+}
+ 
+/* ===== AMBIENT BG ===== */
+.ambient{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;overflow:hidden;
+}
+.orb{
+  position:absolute;border-radius:50%;filter:blur(80px);opacity:0.12;
+  animation:orbFloat 12s ease-in-out infinite;
+}
+.orb1{width:500px;height:500px;background:var(--green);top:-100px;left:-100px;animation-delay:0s;}
+.orb2{width:400px;height:400px;background:var(--blue);top:30%;right:-100px;animation-delay:4s;}
+.orb3{width:300px;height:300px;background:var(--yellow);bottom:10%;left:20%;animation-delay:8s;}
+@keyframes orbFloat{
+  0%,100%{transform:translateY(0) scale(1);}
+  50%{transform:translateY(-40px) scale(1.05);}
+}
+.noise{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:0.4;pointer-events:none;z-index:0;
+}
+ 
+/* ===== LAYOUT ===== */
+.wrap{position:relative;z-index:1;}
+ 
+/* ===== TOPBAR ===== */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;height:64px;
+  background:rgba(10,15,10,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--card-border);
+}
+.logo{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.8rem;letter-spacing:0.05em;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  cursor:pointer;user-select:none;
+}
+.logo span{color:var(--yellow);-webkit-text-fill-color:var(--yellow);}
+.nav-links{display:flex;gap:0.5rem;align-items:center;}
+.nav-btn{
+  font-family:'Outfit',sans-serif;font-size:0.82rem;font-weight:600;
+  padding:0.45rem 1rem;border-radius:8px;border:none;cursor:pointer;
+  transition:all 0.2s;text-decoration:none;
+  background:transparent;color:var(--text-muted);letter-spacing:0.03em;
+}
+.nav-btn:hover{background:var(--glass);color:var(--text);}
+.nav-btn.active{background:rgba(34,197,94,0.15);color:var(--green);}
+.nav-cta{
+  background:var(--green)!important;color:#000!important;
+  padding:0.45rem 1.2rem!important;font-weight:700!important;
+}
+.nav-cta:hover{background:var(--green-light)!important;transform:translateY(-1px);}
+.topbar-right{display:flex;gap:0.5rem;align-items:center;}
+.theme-toggle{
+  background:var(--glass);border:1px solid var(--glass-border);
+  color:var(--text);width:36px;height:36px;border-radius:8px;
+  cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;
+}
+.theme-toggle:hover{border-color:var(--green);}
+.hamburger{
+  display:none;background:none;border:none;color:var(--text);
+  font-size:1.4rem;cursor:pointer;padding:0.4rem;
+}
+@media(max-width:768px){
+  .nav-links{display:none;}.hamburger{display:flex;align-items:center;}
+  .topbar{padding:0 1rem;}
+}
+ 
+/* ===== HERO ===== */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:7rem 2rem 4rem;text-align:center;
+  position:relative;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);
+  border-radius:100px;padding:0.4rem 1rem;font-size:0.8rem;
+  color:var(--green);font-weight:600;margin-bottom:1.5rem;
+  animation:fadeInUp 0.6s ease;
+}
+.pulse-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--green);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.5;transform:scale(1.3);}}
+.hero-title{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(3.5rem,9vw,8rem);
+  line-height:0.95;letter-spacing:0.02em;
+  margin-bottom:1rem;
+  animation:fadeInUp 0.7s ease 0.1s both;
+}
+.hero-title .line1{display:block;color:var(--text);}
+.hero-title .line2{
+  display:block;
+  background:linear-gradient(135deg,var(--green),var(--blue),var(--yellow));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero-sub{
+  font-size:clamp(1rem,2vw,1.2rem);color:var(--text-muted);
+  max-width:600px;line-height:1.7;margin-bottom:2.5rem;
+  animation:fadeInUp 0.7s ease 0.2s both;
+}
+.hero-btns{
+  display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;
+  margin-bottom:4rem;
+  animation:fadeInUp 0.7s ease 0.3s both;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  padding:0.85rem 2rem;border-radius:12px;
+  font-family:'Outfit',sans-serif;font-size:1rem;font-weight:700;
+  cursor:pointer;border:none;transition:all 0.25s;
+  text-decoration:none;letter-spacing:0.02em;
+}
+.btn-primary{
+  background:var(--green);color:#000;
+  box-shadow:0 4px 24px rgba(34,197,94,0.3);
+}
+.btn-primary:hover{background:var(--green-light);transform:translateY(-2px);box-shadow:0 8px 32px rgba(34,197,94,0.4);}
+.btn-secondary{
+  background:var(--glass);color:var(--text);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(10px);
+}
+.btn-secondary:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-2px);}
+.btn-blue{background:var(--blue);color:#fff;}
+.btn-blue:hover{background:var(--blue-light);color:#000;transform:translateY(-2px);}
+.btn-red{background:var(--red);color:#fff;}
+.btn-yellow{background:var(--yellow);color:#000;}
+.btn-sm{padding:0.55rem 1.2rem;font-size:0.85rem;border-radius:8px;}
+ 
+.hero-stats{
+  display:flex;gap:3rem;flex-wrap:wrap;justify-content:center;
+  animation:fadeInUp 0.7s ease 0.4s both;
+}
+.stat{text-align:center;}
+.stat-num{
+  font-family:'Bebas Neue',sans-serif;font-size:2.5rem;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.stat-lbl{font-size:0.8rem;color:var(--text-muted);letter-spacing:0.05em;text-transform:uppercase;}
+ 
+/* ===== ROLE CARDS ===== */
+.section{padding:5rem 2rem;max-width:1200px;margin:0 auto;}
+.section-title{
+  font-family:'Bebas Neue',sans-serif;font-size:clamp(2rem,5vw,3.5rem);
+  letter-spacing:0.03em;margin-bottom:0.5rem;
+}
+.section-sub{color:var(--text-muted);margin-bottom:3rem;font-size:1rem;}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1.5rem;}
+ 
+.role-card{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:var(--radius);padding:2rem;
+  backdrop-filter:blur(20px);
+  transition:all 0.3s;position:relative;overflow:hidden;
+  cursor:pointer;
+}
+.role-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--green),var(--blue));
+  transform:scaleX(0);transition:transform 0.3s;transform-origin:left;
+}
+.role-card:hover::before{transform:scaleX(1);}
+.role-card:hover{transform:translateY(-4px);border-color:var(--green);box-shadow:0 20px 60px rgba(34,197,94,0.1);}
+.role-icon{font-size:2.5rem;margin-bottom:1rem;}
+.role-title{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:0.04em;margin-bottom:0.5rem;}
+.role-desc{color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:1.5rem;}
+.role-perms{list-style:none;margin-bottom:1.5rem;}
+.role-perms li{
+  font-size:0.82rem;color:var(--text-muted);padding:0.2rem 0;
+  display:flex;align-items:center;gap:0.4rem;
+}
+.role-perms li.yes{color:var(--green-light);}
+.role-perms li.no{color:var(--red-light);}
+ 
+/* ===== GLASS CARD ===== */
+.gcard{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:var(--radius);padding:2rem;
+  backdrop-filter:blur(20px);
+}
+ 
+/* ===== UPLOAD ZONE ===== */
+.upload-zone{
+  border:2px dashed rgba(34,197,94,0.3);border-radius:var(--radius);
+  padding:3rem 2rem;text-align:center;cursor:pointer;
+  transition:all 0.3s;background:rgba(34,197,94,0.03);
+  position:relative;overflow:hidden;
+}
+.upload-zone:hover,.upload-zone.dragging{
+  border-color:var(--green);background:rgba(34,197,94,0.08);
+}
+.upload-zone.dragging{transform:scale(1.01);}
+.upload-icon{font-size:3rem;margin-bottom:1rem;animation:bounce 2s ease-in-out infinite;}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+.upload-title{font-size:1.2rem;font-weight:700;margin-bottom:0.5rem;}
+.upload-sub{color:var(--text-muted);font-size:0.85rem;}
+.file-tags{display:flex;gap:0.5rem;justify-content:center;margin-top:1rem;}
+.ftag{
+  padding:0.25rem 0.75rem;border-radius:100px;font-size:0.75rem;font-weight:700;
+  background:rgba(59,130,246,0.2);color:var(--blue-light);
+  border:1px solid rgba(59,130,246,0.3);
+}
+.progress-bar{
+  width:100%;height:6px;background:rgba(255,255,255,0.1);
+  border-radius:100px;overflow:hidden;margin-top:1rem;
+  display:none;
+}
+.progress-fill{
+  height:100%;background:linear-gradient(90deg,var(--green),var(--blue));
+  border-radius:100px;width:0%;transition:width 0.3s;
+}
+#fileInput{display:none;}
+.uploaded-files{margin-top:1rem;display:flex;flex-direction:column;gap:0.5rem;}
+.file-item{
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);
+  border-radius:8px;padding:0.6rem 1rem;font-size:0.85rem;
+}
+.file-item-name{display:flex;align-items:center;gap:0.5rem;color:var(--green-light);}
+.file-remove{background:none;border:none;color:var(--red);cursor:pointer;font-size:1rem;}
+ 
+/* ===== MATCH SCORE RING ===== */
+.score-ring-wrap{text-align:center;padding:2rem;}
+.score-ring{position:relative;width:160px;height:160px;margin:0 auto 1rem;}
+.score-ring svg{transform:rotate(-90deg);}
+.score-ring circle{
+  fill:none;stroke-width:10;stroke-linecap:round;
+  transition:stroke-dasharray 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+.score-ring .bg-circle{stroke:rgba(255,255,255,0.07);}
+.score-ring .fg-circle{stroke:var(--green);}
+.score-num{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-family:'Bebas Neue',sans-serif;font-size:2.4rem;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.score-lbl{font-size:0.9rem;color:var(--text-muted);}
+.score-badge{
+  display:inline-block;padding:0.35rem 1rem;border-radius:100px;
+  font-size:0.8rem;font-weight:700;margin-top:0.5rem;
+}
+.score-excellent{background:rgba(34,197,94,0.2);color:var(--green);border:1px solid rgba(34,197,94,0.4);}
+.score-moderate{background:rgba(234,179,8,0.2);color:var(--yellow);border:1px solid rgba(234,179,8,0.4);}
+.score-low{background:rgba(239,68,68,0.2);color:var(--red);border:1px solid rgba(239,68,68,0.4);}
+ 
+/* ===== SKILLS ===== */
+.skills-grid{display:flex;flex-wrap:wrap;gap:0.5rem;margin:1rem 0;}
+.skill-tag{
+  display:inline-flex;align-items:center;gap:0.35rem;
+  padding:0.35rem 0.85rem;border-radius:100px;font-size:0.8rem;font-weight:600;
+  transition:all 0.2s;
+}
+.skill-match{
+  background:rgba(34,197,94,0.15);color:var(--green-light);
+  border:1px solid rgba(34,197,94,0.3);
+}
+.skill-miss{
+  background:rgba(239,68,68,0.15);color:var(--red-light);
+  border:1px solid rgba(239,68,68,0.3);
+}
+.skill-neutral{
+  background:rgba(59,130,246,0.15);color:var(--blue-light);
+  border:1px solid rgba(59,130,246,0.3);
+}
+ 
+/* ===== LEADERBOARD ===== */
+.lb-table{width:100%;border-collapse:collapse;}
+.lb-table th{
+  text-align:left;padding:0.75rem 1rem;
+  color:var(--text-muted);font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase;
+  border-bottom:1px solid var(--card-border);
+}
+.lb-table td{padding:0.75rem 1rem;border-bottom:1px solid rgba(255,255,255,0.05);}
+.lb-table tr:hover td{background:rgba(34,197,94,0.04);}
+.rank-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:28px;height:28px;border-radius:50%;
+  font-family:'Bebas Neue',sans-serif;font-size:1rem;
+}
+.r1{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#000;}
+.r2{background:linear-gradient(135deg,#9ca3af,#d1d5db);color:#000;}
+.r3{background:linear-gradient(135deg,#92400e,#b45309);color:#fff;}
+.rn{background:rgba(255,255,255,0.08);color:var(--text-muted);}
+.score-bar{
+  display:flex;align-items:center;gap:0.75rem;
+}
+.score-mini-bar{
+  flex:1;height:6px;background:rgba(255,255,255,0.1);border-radius:100px;overflow:hidden;
+}
+.score-mini-fill{height:100%;border-radius:100px;background:var(--green);}
+.explain-btn{
+  background:rgba(59,130,246,0.15);color:var(--blue-light);
+  border:1px solid rgba(59,130,246,0.3);border-radius:6px;
+  padding:0.3rem 0.7rem;font-size:0.75rem;font-weight:600;cursor:pointer;
+  transition:all 0.2s;font-family:'Outfit',sans-serif;
+}
+.explain-btn:hover{background:rgba(59,130,246,0.3);transform:scale(1.05);}
+ 
+/* ===== STRENGTH METER ===== */
+.strength-bar-wrap{margin-bottom:0.85rem;}
+.strength-label{display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:0.3rem;}
+.strength-label span:first-child{color:var(--text-muted);}
+.strength-track{
+  width:100%;height:8px;background:rgba(255,255,255,0.07);
+  border-radius:100px;overflow:hidden;
+}
+.strength-fill{
+  height:100%;border-radius:100px;
+  transition:width 1.5s cubic-bezier(0.4,0,0.2,1);width:0%;
+}
+ 
+/* ===== CHARTS ===== */
+.chart-wrap{
+  position:relative;background:var(--card);
+  border:1px solid var(--card-border);border-radius:var(--radius);
+  padding:1.5rem;
+}
+.chart-title{font-size:0.85rem;font-weight:700;color:var(--text-muted);
+  letter-spacing:0.05em;text-transform:uppercase;margin-bottom:1rem;}
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;}
+ 
+/* ===== MODAL ===== */
+.modal-overlay{
+  position:fixed;inset:0;z-index:2000;
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;padding:1rem;
+}
+.modal-overlay.active{display:flex;}
+.modal{
+  background:var(--bg2);border:1px solid var(--card-border);
+  border-radius:20px;padding:2rem;max-width:600px;width:100%;
+  max-height:90vh;overflow-y:auto;
+  animation:modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modalIn{from{opacity:0;transform:scale(0.9) translateY(20px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.modal-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:0.03em;}
+.modal-close{
+  background:rgba(255,255,255,0.07);border:none;color:var(--text);
+  width:32px;height:32px;border-radius:8px;cursor:pointer;
+  font-size:1.1rem;transition:all 0.2s;
+}
+.modal-close:hover{background:var(--red);color:#fff;}
+ 
+/* ===== HEATMAP ===== */
+.heatmap-text{
+  font-family:'JetBrains Mono',monospace;font-size:0.82rem;
+  line-height:2;background:rgba(0,0,0,0.3);
+  border-radius:12px;padding:1.5rem;border:1px solid var(--card-border);
+}
+.highlight-green{background:rgba(34,197,94,0.25);border-radius:3px;padding:0 2px;color:var(--green-light);}
+.highlight-blue{background:rgba(59,130,246,0.25);border-radius:3px;padding:0 2px;color:var(--blue-light);}
+.highlight-yellow{background:rgba(234,179,8,0.25);border-radius:3px;padding:0 2px;color:var(--yellow);}
+ 
+/* ===== LIVE ANALYZER ===== */
+.live-analyzer{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+@media(max-width:640px){.live-analyzer{grid-template-columns:1fr;}}
+.live-textarea{
+  width:100%;background:rgba(0,0,0,0.3);border:1px solid var(--card-border);
+  border-radius:12px;padding:1rem;color:var(--text);
+  font-family:'Outfit',sans-serif;font-size:0.9rem;resize:vertical;
+  min-height:150px;transition:border-color 0.2s;
+}
+.live-textarea:focus{outline:none;border-color:var(--green);}
+.live-score{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.2);
+  border-radius:12px;padding:1.5rem;text-align:center;
+}
+.live-num{
+  font-family:'Bebas Neue',sans-serif;font-size:4rem;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+ 
+/* ===== RESUME BUILDER ===== */
+.rb-form{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+@media(max-width:640px){.rb-form{grid-template-columns:1fr;}}
+.rb-form .full{grid-column:1/-1;}
+.form-group{display:flex;flex-direction:column;gap:0.4rem;}
+.form-label{font-size:0.8rem;color:var(--text-muted);font-weight:600;letter-spacing:0.03em;}
+.form-input{
+  background:rgba(0,0,0,0.3);border:1px solid var(--card-border);
+  border-radius:8px;padding:0.65rem 0.9rem;color:var(--text);
+  font-family:'Outfit',sans-serif;font-size:0.9rem;transition:border-color 0.2s;
+}
+.form-input:focus{outline:none;border-color:var(--green);}
+ 
+/* ===== CONNECT ACCOUNTS ===== */
+.connect-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;}
+.connect-card{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:12px;padding:1.2rem;text-align:center;
+  cursor:pointer;transition:all 0.2s;
+}
+.connect-card:hover{border-color:var(--blue);transform:translateY(-2px);}
+.connect-card.connected{border-color:var(--green);background:rgba(34,197,94,0.05);}
+.connect-icon{font-size:2rem;margin-bottom:0.5rem;}
+.connect-name{font-weight:700;font-size:0.9rem;margin-bottom:0.3rem;}
+.connect-status{font-size:0.75rem;color:var(--text-muted);}
+.connect-status.ok{color:var(--green);}
+ 
+/* ===== HOW IT WORKS ===== */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;position:relative;}
+.step{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:var(--radius);padding:1.8rem 1.5rem;
+  text-align:center;transition:all 0.3s;
+}
+.step:hover{transform:translateY(-4px);border-color:var(--green);}
+.step-num{
+  font-family:'Bebas Neue',sans-serif;font-size:3rem;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  line-height:1;margin-bottom:0.5rem;
+}
+.step-icon{font-size:2rem;margin-bottom:0.75rem;}
+.step-title{font-weight:700;font-size:1rem;margin-bottom:0.4rem;}
+.step-desc{font-size:0.82rem;color:var(--text-muted);line-height:1.5;}
+ 
+/* ===== PRIVACY ===== */
+.privacy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;}
+.privacy-card{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:12px;padding:1.5rem;display:flex;gap:1rem;
+  transition:all 0.2s;
+}
+.privacy-card:hover{border-color:var(--green);}
+.privacy-icon-wrap{
+  width:42px;height:42px;border-radius:10px;
+  background:rgba(34,197,94,0.15);display:flex;align-items:center;
+  justify-content:center;font-size:1.4rem;flex-shrink:0;
+}
+.privacy-title{font-weight:700;font-size:0.9rem;margin-bottom:0.3rem;}
+.privacy-text{font-size:0.8rem;color:var(--text-muted);line-height:1.5;}
+ 
+/* ===== JOB FORM ===== */
+.job-form{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+@media(max-width:640px){.job-form{grid-template-columns:1fr;}}
+.job-form .full{grid-column:1/-1;}
+ 
+/* ===== TABS ===== */
+.tabs{display:flex;gap:0.5rem;border-bottom:1px solid var(--card-border);margin-bottom:2rem;flex-wrap:wrap;}
+.tab{
+  padding:0.6rem 1.2rem;font-size:0.85rem;font-weight:600;cursor:pointer;
+  background:none;border:none;color:var(--text-muted);
+  border-bottom:2px solid transparent;transition:all 0.2s;
+  font-family:'Outfit',sans-serif;
+}
+.tab.active{color:var(--green);border-bottom-color:var(--green);}
+.tab:hover{color:var(--text);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+ 
+/* ===== RADAR CHART ===== */
+#radarChart{max-height:280px;}
+ 
+/* ===== SUGGESTION CARD ===== */
+.suggestion{
+  display:flex;gap:0.75rem;align-items:flex-start;
+  background:rgba(234,179,8,0.07);border:1px solid rgba(234,179,8,0.2);
+  border-radius:10px;padding:1rem;margin-bottom:0.75rem;
+}
+.suggestion-icon{font-size:1.2rem;flex-shrink:0;}
+.suggestion-text{font-size:0.85rem;line-height:1.5;}
+.suggestion strong{color:var(--yellow);}
+ 
+/* ===== SIDEBAR NAV (MOBILE) ===== */
+.mobile-menu{
+  position:fixed;top:64px;left:0;right:0;
+  background:rgba(10,15,10,0.97);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--card-border);
+  padding:1rem;z-index:999;display:none;flex-direction:column;gap:0.3rem;
+}
+.mobile-menu.open{display:flex;}
+.mobile-menu .nav-btn{text-align:left;padding:0.7rem 1rem;}
+ 
+/* ===== ANIMATIONS ===== */
+@keyframes fadeInUp{
+  from{opacity:0;transform:translateY(24px);}
+  to{opacity:1;transform:translateY(0);}
+}
+.fade-in{opacity:0;transform:translateY(20px);transition:opacity 0.6s,transform 0.6s;}
+.fade-in.visible{opacity:1;transform:translateY(0);}
+ 
+/* ===== FOOTER ===== */
+.footer{
+  text-align:center;padding:3rem 2rem;
+  border-top:1px solid var(--card-border);
+  color:var(--text-muted);font-size:0.85rem;
+}
+.footer-logo{
+  font-family:'Bebas Neue',sans-serif;font-size:2rem;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:0.5rem;
+}
+ 
+/* ===== DASHBOARD SECTION HEADERS ===== */
+.dash-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;
+}
+.dash-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:0.03em;}
+ 
+/* ===== METRIC CARDS ===== */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:2rem;}
+.metric{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:12px;padding:1.2rem;
+  transition:all 0.2s;
+}
+.metric:hover{transform:translateY(-2px);border-color:var(--green);}
+.metric-val{
+  font-family:'Bebas Neue',sans-serif;font-size:2.2rem;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.metric-lbl{font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem;}
+.metric-icon{font-size:1.4rem;margin-bottom:0.3rem;}
+ 
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(34,197,94,0.3);border-radius:100px;}
+::-webkit-scrollbar-thumb:hover{background:var(--green);}
+ 
+/* TOAST */
+.toast{
+  position:fixed;bottom:2rem;right:2rem;z-index:3000;
+  background:var(--bg2);border:1px solid var(--card-border);
+  border-radius:12px;padding:1rem 1.5rem;
+  display:flex;align-items:center;gap:0.75rem;
+  transform:translateY(100px);opacity:0;
+  transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  max-width:360px;font-size:0.9rem;
+  box-shadow:var(--shadow);
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast-icon{font-size:1.2rem;}
+ 
+/* ===== HR JOB LIST ===== */
+.job-card{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:12px;padding:1.2rem;display:flex;
+  align-items:flex-start;justify-content:space-between;gap:1rem;
+  transition:all 0.2s;flex-wrap:wrap;
+}
+.job-card:hover{border-color:var(--green);}
+.job-info h3{font-size:1.05rem;font-weight:700;margin-bottom:0.3rem;}
+.job-meta{display:flex;gap:0.75rem;flex-wrap:wrap;}
+.job-meta span{
+  font-size:0.75rem;color:var(--text-muted);
+  display:flex;align-items:center;gap:0.25rem;
+}
+.job-actions{display:flex;gap:0.5rem;align-items:center;flex-shrink:0;}
+</style>
+</head>
+<body>
+ 
+<div class="ambient">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+<div class="noise"></div>
+ 
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo" onclick="scrollToTop();playClick()">Semanti<span>Hire</span></div>
+  <nav class="nav-links">
+    <button class="nav-btn active" onclick="showSection('home');playClick()">🏠 Home</button>
+    <button class="nav-btn" onclick="showSection('applicant');playClick()">👤 Applicant</button>
+    <button class="nav-btn" onclick="showSection('hr');playClick()">🏢 HR Team</button>
+    <button class="nav-btn" onclick="showSection('admin');playClick()">⚙️ Admin</button>
+    <button class="nav-btn" onclick="showSection('analyzer');playClick()">🔬 Analyzer</button>
+    <button class="nav-btn" onclick="showSection('builder');playClick()">📝 Builder</button>
+    <button class="nav-btn" onclick="showSection('howit');playClick()">❓ How It Works</button>
+  </nav>
+  <div class="topbar-right">
+    <button class="theme-toggle" onclick="toggleTheme();playClick()" title="Toggle theme">🌙</button>
+    <button class="nav-btn nav-cta btn" onclick="playSuccess();showToast('🎉','Welcome! Demo mode active. Explore all features!','success')">🚀 Get Started</button>
+    <button class="hamburger" onclick="toggleMenu();playClick()">☰</button>
+  </div>
+</header>
+ 
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobileMenu">
+  <button class="nav-btn" onclick="showSection('home');toggleMenu()">🏠 Home</button>
+  <button class="nav-btn" onclick="showSection('applicant');toggleMenu()">👤 Applicant Dashboard</button>
+  <button class="nav-btn" onclick="showSection('hr');toggleMenu()">🏢 HR Dashboard</button>
+  <button class="nav-btn" onclick="showSection('admin');toggleMenu()">⚙️ Admin Dashboard</button>
+  <button class="nav-btn" onclick="showSection('analyzer');toggleMenu()">🔬 Live Analyzer</button>
+  <button class="nav-btn" onclick="showSection('builder');toggleMenu()">📝 Resume Builder</button>
+  <button class="nav-btn" onclick="showSection('howit');toggleMenu()">❓ How It Works</button>
+</div>
+ 
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon"></span>
+  <span id="toastMsg"></span>
+</div>
+ 
+<div class="wrap">
+ 
+<!-- ===================== HOME SECTION ===================== -->
+<div id="sec-home">
+ 
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge"><span class="pulse-dot"></span>AI-Powered Semantic Resume Matching</div>
+    <h1 class="hero-title">
+      <span class="line1">FIND YOUR</span>
+      <span class="line2">PERFECT HIRE</span>
+    </h1>
+    <p class="hero-sub">SemantiHire connects HR teams with top talent through advanced NLP semantic analysis — beyond keyword matching. Get accurate skill-gap insights, candidate rankings, and AI explanations instantly.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="showSection('applicant');playSuccess()">📤 Upload Resume</button>
+      <button class="btn btn-secondary" onclick="runDemo();playClick()">🎮 Try Demo</button>
+      <button class="btn btn-blue" onclick="showSection('hr');playClick()">🏢 HR Dashboard</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num" id="ctr1">0</div><div class="stat-lbl">Resumes Analyzed</div></div>
+      <div class="stat"><div class="stat-num" id="ctr2">0</div><div class="stat-lbl">Companies</div></div>
+      <div class="stat"><div class="stat-num" id="ctr3">0</div><div class="stat-lbl">Matches Made</div></div>
+      <div class="stat"><div class="stat-num" id="ctr4">0</div><div class="stat-lbl">Accuracy</div></div>
+    </div>
+  </section>
+ 
+  <!-- ROLE SELECTION -->
+  <div style="max-width:1200px;margin:0 auto;padding:2rem 2rem 5rem;">
+    <div style="text-align:center;margin-bottom:3rem;">
+      <h2 class="section-title fade-in">CHOOSE YOUR <span style="color:var(--green)">DASHBOARD</span></h2>
+      <p class="section-sub fade-in">Select your role to access the right features for you</p>
+    </div>
+    <div class="grid3">
+      <div class="role-card fade-in" onclick="showSection('applicant');playClick()">
+        <div class="role-icon">👤</div>
+        <div class="role-title">Job Applicant</div>
+        <div class="role-desc">Upload your resume, analyze match scores, get skill gap suggestions, and improve your chances of landing the perfect job.</div>
+        <ul class="role-perms">
+          <li class="yes">✅ Build & upload resume</li>
+          <li class="yes">✅ View match score</li>
+          <li class="yes">✅ See skill gap suggestions</li>
+          <li class="yes">✅ Connect LinkedIn/GitHub</li>
+          <li class="no">❌ Access HR data</li>
+          <li class="no">❌ Admin controls</li>
+        </ul>
+        <button class="btn btn-primary" style="width:100%">Enter Applicant Dashboard →</button>
+      </div>
+      <div class="role-card fade-in" onclick="showSection('hr');playClick()">
+        <div class="role-icon">🏢</div>
+        <div class="role-title">HR Team</div>
+        <div class="role-desc">Post job vacancies, manage applications, rank candidates using AI analysis, and make data-driven hiring decisions.</div>
+        <ul class="role-perms">
+          <li class="yes">✅ Post job vacancies</li>
+          <li class="yes">✅ Upload job descriptions</li>
+          <li class="yes">✅ Rank candidates</li>
+          <li class="yes">✅ View match dashboards</li>
+          <li class="no">❌ Admin dashboard</li>
+          <li class="no">❌ Admin settings</li>
+        </ul>
+        <button class="btn btn-blue" style="width:100%">Enter HR Dashboard →</button>
+      </div>
+      <div class="role-card fade-in" onclick="showSection('admin');playClick()">
+        <div class="role-icon">⚙️</div>
+        <div class="role-title">Administrator</div>
+        <div class="role-desc">Full platform access. Manage HR accounts, monitor all job postings, view analytics, and oversee system health.</div>
+        <ul class="role-perms">
+          <li class="yes">✅ Manage HR accounts</li>
+          <li class="yes">✅ View all job postings</li>
+          <li class="yes">✅ Access all dashboards</li>
+          <li class="yes">✅ System analytics</li>
+          <li class="yes">✅ User management</li>
+          <li class="yes">✅ Spam monitoring</li>
+        </ul>
+        <button class="btn btn-yellow" style="width:100%">Enter Admin Dashboard →</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- FEATURES HIGHLIGHTS -->
+  <div style="max-width:1200px;margin:0 auto;padding:2rem 2rem 5rem;">
+    <div style="text-align:center;margin-bottom:3rem;">
+      <h2 class="section-title fade-in">PLATFORM <span style="color:var(--blue)">FEATURES</span></h2>
+      <p class="section-sub fade-in">Everything you need for intelligent hiring</p>
+    </div>
+    <div class="grid3">
+      <div class="gcard fade-in" style="border-top:3px solid var(--green);">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">🧠</div>
+        <h3 style="font-weight:700;margin-bottom:0.5rem;">Semantic AI Matching</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.6;">NLP-powered analysis goes beyond keyword matching to understand context, synonyms, and skill relationships.</p>
+      </div>
+      <div class="gcard fade-in" style="border-top:3px solid var(--blue);">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">📊</div>
+        <h3 style="font-weight:700;margin-bottom:0.5rem;">Smart Rankings</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.6;">Explainable AI rankings with transparent scoring — know exactly why each candidate ranked where they did.</p>
+      </div>
+      <div class="gcard fade-in" style="border-top:3px solid var(--yellow);">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">🎯</div>
+        <h3 style="font-weight:700;margin-bottom:0.5rem;">Skill Gap Analysis</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.6;">Identify missing skills instantly and get AI-powered suggestions to bridge the gap and improve match scores.</p>
+      </div>
+      <div class="gcard fade-in" style="border-top:3px solid var(--red);">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">🔥</div>
+        <h3 style="font-weight:700;margin-bottom:0.5rem;">Resume Heatmap</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.6;">Visual heatmap highlights the strongest and weakest sections of any resume at a glance.</p>
+      </div>
+      <div class="gcard fade-in" style="border-top:3px solid var(--brown-light);">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">📈</div>
+        <h3 style="font-weight:700;margin-bottom:0.5rem;">Data Visualization</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.6;">Rich charts — radar, bar, pie, and frequency graphs — make candidate comparison fast and insightful.</p>
+      </div>
+      <div class="gcard fade-in" style="border-top:3px solid var(--beige);">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">🔒</div>
+        <h3 style="font-weight:700;margin-bottom:0.5rem;">Privacy First</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.6;">GDPR compliant with end-to-end encryption, role-based access control, and secure data handling.</p>
+      </div>
+    </div>
+  </div>
+ 
+</div><!-- end home section -->
+ 
+<!-- ===================== APPLICANT DASHBOARD ===================== -->
+<div id="sec-applicant" style="display:none;max-width:1200px;margin:0 auto;padding:5rem 2rem;">
+  <button class="btn btn-secondary btn-sm" onclick="showSection('home');playClick()" style="margin-bottom:1.5rem;">← Back to Home</button>
+  <div class="dash-header">
+    <div>
+      <h1 class="dash-title">👤 APPLICANT DASHBOARD</h1>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Upload your resume and get AI-powered match insights</p>
+    </div>
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" onclick="triggerUpload();playClick()">📤 Upload Resume</button>
+      <button class="btn btn-secondary btn-sm" onclick="showSection('builder');playClick()">📝 Build Resume</button>
+    </div>
+  </div>
+ 
+  <div class="metrics">
+    <div class="metric"><div class="metric-icon">📄</div><div class="metric-val">3</div><div class="metric-lbl">Resumes Uploaded</div></div>
+    <div class="metric"><div class="metric-icon">✅</div><div class="metric-val">78%</div><div class="metric-lbl">Best Match Score</div></div>
+    <div class="metric"><div class="metric-icon">🎯</div><div class="metric-val">12</div><div class="metric-lbl">Jobs Applied</div></div>
+    <div class="metric"><div class="metric-icon">💡</div><div class="metric-val">5</div><div class="metric-lbl">Skills to Add</div></div>
+  </div>
+ 
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('app','upload');playClick()">📤 Upload & Analyze</button>
+    <button class="tab" onclick="switchTab('app','results');playClick()">📊 Results</button>
+    <button class="tab" onclick="switchTab('app','heatmap');playClick()">🔥 Heatmap</button>
+    <button class="tab" onclick="switchTab('app','connect');playClick()">🔗 Connections</button>
+    <button class="tab" onclick="switchTab('app','privacy');playClick()">🔒 Privacy</button>
+  </div>
+ 
+  <!-- UPLOAD TAB -->
+  <div class="tab-panel active" id="app-upload">
+    <div class="grid2">
+      <div>
+        <h3 style="font-weight:700;margin-bottom:1rem;">📂 Resume Upload</h3>
+        <div class="upload-zone" id="uploadZone" onclick="triggerUpload()" ondragover="dragOver(event)" ondrop="dropFile(event)" ondragleave="dragLeave(event)">
+          <input type="file" id="fileInput" multiple accept=".pdf,.docx" onchange="handleFiles(event)">
+          <div class="upload-icon">☁️</div>
+          <div class="upload-title">Drag & Drop your resume here</div>
+          <div class="upload-sub">or click to browse files</div>
+          <div class="file-tags"><span class="ftag">PDF</span><span class="ftag">DOCX</span><span style="font-size:0.75rem;color:var(--text-muted);padding:0.25rem 0.5rem;">Max 3 files</span></div>
+        </div>
+        <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="uploaded-files" id="uploadedFiles"></div>
+        <div style="margin-top:1rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="analyzeResume();playSuccess()">🧠 Analyse Now</button>
+          <button class="btn btn-secondary" onclick="clearFiles();playClick()">🗑️ Clear All</button>
+        </div>
+      </div>
+ 
+      <div>
+        <h3 style="font-weight:700;margin-bottom:1rem;">📋 Job Description</h3>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label">Job Title</label>
+          <input class="form-input" id="jobTitle" placeholder="e.g. Senior Data Scientist" value="Senior Data Scientist">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Job Description</label>
+          <textarea class="form-input live-textarea" id="jobDesc" rows="8" placeholder="Paste the job description here...">We are looking for a Senior Data Scientist with expertise in Python, Machine Learning, NLP, SQL, and cloud platforms (AWS/GCP). The ideal candidate should have 3+ years of experience, a degree in Computer Science or related field, and proficiency in Docker, Kubernetes, and MLOps practices. Experience with TensorFlow, PyTorch, and data visualization tools is a plus.</textarea>
+        </div>
+        <button class="btn btn-blue" style="margin-top:1rem;width:100%;" onclick="analyzeResume();playSuccess()">🔍 Analyze Match</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- RESULTS TAB -->
+  <div class="tab-panel" id="app-results">
+    <div class="grid2">
+      <div class="gcard" style="text-align:center;">
+        <h3 style="font-weight:700;margin-bottom:1.5rem;">🎯 Match Score</h3>
+        <div class="score-ring-wrap">
+          <div class="score-ring" id="mainScoreRing">
+            <svg width="160" height="160" viewBox="0 0 160 160">
+              <circle class="bg-circle" cx="80" cy="80" r="70" stroke-dasharray="440" stroke-dashoffset="0"/>
+              <circle class="fg-circle" id="scoreCircle" cx="80" cy="80" r="70" stroke-dasharray="0 440" stroke-dashoffset="0"/>
+            </svg>
+            <div class="score-num" id="scoreNum">78%</div>
+          </div>
+          <div class="score-lbl">Resume vs Job Description</div>
+          <div class="score-badge score-excellent" id="scoreBadge">🌟 Excellent Match</div>
+        </div>
+        <div style="margin-top:1.5rem;">
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Skills Match</span><span style="color:var(--green);">85%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:85%;background:var(--green);"></div></div>
+          </div>
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Experience</span><span style="color:var(--blue);">75%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:75%;background:var(--blue);"></div></div>
+          </div>
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Education</span><span style="color:var(--yellow);">90%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:90%;background:var(--yellow);"></div></div>
+          </div>
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Certifications</span><span style="color:var(--brown-light);">60%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:60%;background:var(--brown-light);"></div></div>
+          </div>
+        </div>
+      </div>
+ 
+      <div>
+        <div class="gcard" style="margin-bottom:1.5rem;">
+          <h3 style="font-weight:700;margin-bottom:1rem;">✅ Matched Skills</h3>
+          <div class="skills-grid" id="matchedSkills">
+            <span class="skill-tag skill-match">✔ Python</span>
+            <span class="skill-tag skill-match">✔ Machine Learning</span>
+            <span class="skill-tag skill-match">✔ SQL</span>
+            <span class="skill-tag skill-match">✔ TensorFlow</span>
+            <span class="skill-tag skill-match">✔ Data Analysis</span>
+            <span class="skill-tag skill-match">✔ NLP</span>
+          </div>
+          <h3 style="font-weight:700;margin:1rem 0;">❌ Missing Skills</h3>
+          <div class="skills-grid" id="missingSkills">
+            <span class="skill-tag skill-miss">✘ Docker</span>
+            <span class="skill-tag skill-miss">✘ AWS</span>
+            <span class="skill-tag skill-miss">✘ Kubernetes</span>
+            <span class="skill-tag skill-miss">✘ MLOps</span>
+          </div>
+        </div>
+ 
+        <div class="gcard">
+          <h3 style="font-weight:700;margin-bottom:1rem;">💡 AI Suggestions</h3>
+          <div class="suggestion">
+            <span class="suggestion-icon">🎯</span>
+            <div class="suggestion-text">Add <strong>Docker & Kubernetes</strong> experience to improve your match by ~15%.</div>
+          </div>
+          <div class="suggestion">
+            <span class="suggestion-icon">☁️</span>
+            <div class="suggestion-text">Mention <strong>AWS or GCP</strong> cloud projects — currently missing from your resume.</div>
+          </div>
+          <div class="suggestion">
+            <span class="suggestion-icon">📜</span>
+            <div class="suggestion-text">Add relevant <strong>MLOps certifications</strong> (e.g. Google ML Engineer) to boost score.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <div class="charts-grid" style="margin-top:1.5rem;">
+      <div class="chart-wrap"><div class="chart-title">📊 Skill Frequency</div><canvas id="skillChart"></canvas></div>
+      <div class="chart-wrap"><div class="chart-title">🎯 Score Contribution</div><canvas id="scoreContribChart"></canvas></div>
+      <div class="chart-wrap"><div class="chart-title">📡 Candidate vs. Job Radar</div><canvas id="radarChart"></canvas></div>
+      <div class="chart-wrap"><div class="chart-title">📈 Match Distribution</div><canvas id="matchDistChart"></canvas></div>
+    </div>
+  </div>
+ 
+  <!-- HEATMAP TAB -->
+  <div class="tab-panel" id="app-heatmap">
+    <div class="grid2">
+      <div>
+        <h3 style="font-weight:700;margin-bottom:1rem;">🔥 Resume AI Heatmap</h3>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1rem;">Keywords highlighted by their match importance</p>
+        <div style="display:flex;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;">
+          <span class="skill-tag skill-match" style="font-size:0.75rem;">🟢 High Match</span>
+          <span class="skill-tag skill-neutral" style="font-size:0.75rem;">🔵 Partial Match</span>
+          <span class="skill-tag" style="font-size:0.75rem;background:rgba(234,179,8,0.15);color:var(--yellow);border:1px solid rgba(234,179,8,0.3);">🟡 Related</span>
+        </div>
+        <div class="heatmap-text">
+<strong style="color:var(--beige);">JOHN DOE</strong> — Senior Data Scientist<br>
+📧 john.doe@email.com | 📱 +1-555-0123<br>
+🌐 <span class="highlight-blue">LinkedIn</span>/johndoe | <span class="highlight-blue">GitHub</span>/johndoe<br><br>
+<strong style="color:var(--beige);">EXPERIENCE</strong><br>
+Data Scientist @ TechCorp (2021–Present)<br>
+• Built <span class="highlight-green">Python</span> pipelines processing 10M+ records daily<br>
+• Developed <span class="highlight-green">Machine Learning</span> models improving accuracy by 34%<br>
+• Deployed <span class="highlight-green">NLP</span> systems for sentiment analysis at scale<br>
+• Led <span class="highlight-green">SQL</span> optimization reducing query time by 60%<br>
+• Used <span class="highlight-yellow">TensorFlow</span> and <span class="highlight-yellow">PyTorch</span> for deep learning<br><br>
+<strong style="color:var(--beige);">SKILLS</strong><br>
+<span class="highlight-green">Python</span> • <span class="highlight-green">SQL</span> • <span class="highlight-green">Machine Learning</span> • <span class="highlight-green">NLP</span><br>
+<span class="highlight-yellow">TensorFlow</span> • <span class="highlight-blue">Pandas</span> • <span class="highlight-blue">NumPy</span> • <span class="highlight-blue">Spark</span><br>
+<em style="color:var(--red-light);">Docker • AWS • Kubernetes — not mentioned</em><br><br>
+<strong style="color:var(--beige);">EDUCATION</strong><br>
+M.S. <span class="highlight-green">Computer Science</span> — MIT, 2021<br>
+B.S. Statistics — UC Berkeley, 2019
+        </div>
+      </div>
+      <div>
+        <h3 style="font-weight:700;margin-bottom:1rem;">💪 Resume Strength Meter</h3>
+        <div class="gcard">
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Overall Strength</span><span style="color:var(--green);">82%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:82%;background:linear-gradient(90deg,var(--green),var(--blue));"></div></div>
+          </div>
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Technical Skills</span><span style="color:var(--green);">90%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:90%;background:var(--green);"></div></div>
+          </div>
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Work Experience</span><span style="color:var(--blue);">75%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:75%;background:var(--blue);"></div></div>
+          </div>
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Quantified Achievements</span><span style="color:var(--yellow);">85%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:85%;background:var(--yellow);"></div></div>
+          </div>
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Action Verbs</span><span style="color:var(--brown-light);">70%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:70%;background:var(--brown-light);"></div></div>
+          </div>
+          <div class="strength-bar-wrap">
+            <div class="strength-label"><span>Format & Clarity</span><span style="color:var(--beige);">80%</span></div>
+            <div class="strength-track"><div class="strength-fill" style="width:80%;background:var(--beige);"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- CONNECT TAB -->
+  <div class="tab-panel" id="app-connect">
+    <h3 style="font-weight:700;margin-bottom:0.5rem;">🔗 Connect Your Accounts</h3>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1.5rem;">Link your professional profiles for richer analysis</p>
+    <div class="connect-grid">
+      <div class="connect-card connected" onclick="toggleConnect(this,'LinkedIn');playClick()">
+        <div class="connect-icon">💼</div>
+        <div class="connect-name">LinkedIn</div>
+        <div class="connect-status ok">✅ Connected</div>
+      </div>
+      <div class="connect-card" onclick="toggleConnect(this,'GitHub');playClick()">
+        <div class="connect-icon">🐙</div>
+        <div class="connect-name">GitHub</div>
+        <div class="connect-status">Not connected</div>
+      </div>
+      <div class="connect-card" onclick="toggleConnect(this,'Google Drive');playClick()">
+        <div class="connect-icon">📁</div>
+        <div class="connect-name">Google Drive</div>
+        <div class="connect-status">Not connected</div>
+      </div>
+      <div class="connect-card" onclick="toggleConnect(this,'Email');playClick()">
+        <div class="connect-icon">📧</div>
+        <div class="connect-name">Email Verified</div>
+        <div class="connect-status">Not verified</div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- PRIVACY TAB -->
+  <div class="tab-panel" id="app-privacy">
+    <h3 style="font-weight:700;margin-bottom:0.5rem;">🔒 Your Data Privacy</h3>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1.5rem;">SemantiHire is built with privacy at its core</p>
+    <div class="privacy-grid">
+      <div class="privacy-card fade-in">
+        <div class="privacy-icon-wrap">🔐</div>
+        <div><div class="privacy-title">End-to-End Encryption</div><div class="privacy-text">All resume data is encrypted in transit and at rest using AES-256.</div></div>
+      </div>
+      <div class="privacy-card fade-in">
+        <div class="privacy-icon-wrap">🛡️</div>
+        <div><div class="privacy-title">GDPR Compliant</div><div class="privacy-text">Full compliance with data protection regulations worldwide.</div></div>
+      </div>
+      <div class="privacy-card fade-in">
+        <div class="privacy-icon-wrap">🔑</div>
+        <div><div class="privacy-title">Role-Based Access</div><div class="privacy-text">Only authorized personnel can access candidate data.</div></div>
+      </div>
+      <div class="privacy-card fade-in">
+        <div class="privacy-icon-wrap">🗑️</div>
+        <div><div class="privacy-title">Right to Delete</div><div class="privacy-text">Request complete deletion of your data at any time.</div></div>
+      </div>
+      <div class="privacy-card fade-in">
+        <div class="privacy-icon-wrap">👁️</div>
+        <div><div class="privacy-title">No Data Selling</div><div class="privacy-text">Your data is never sold or shared with third parties.</div></div>
+      </div>
+      <div class="privacy-card fade-in">
+        <div class="privacy-icon-wrap">🔍</div>
+        <div><div class="privacy-title">Audit Logs</div><div class="privacy-text">Every data access event is logged and available to you.</div></div>
+      </div>
+    </div>
+  </div>
+ 
+</div><!-- end applicant section -->
+ 
+<!-- ===================== HR DASHBOARD ===================== -->
+<div id="sec-hr" style="display:none;max-width:1200px;margin:0 auto;padding:5rem 2rem;">
+  <button class="btn btn-secondary btn-sm" onclick="showSection('home');playClick()" style="margin-bottom:1.5rem;">← Back to Home</button>
+  <div class="dash-header">
+    <div>
+      <h1 class="dash-title">🏢 HR TEAM DASHBOARD</h1>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Manage job postings and evaluate candidates</p>
+    </div>
+    <button class="btn btn-blue btn-sm" onclick="openJobModal();playClick()">+ Post New Job</button>
+  </div>
+ 
+  <div class="metrics">
+    <div class="metric"><div class="metric-icon">💼</div><div class="metric-val">8</div><div class="metric-lbl">Active Jobs</div></div>
+    <div class="metric"><div class="metric-icon">👥</div><div class="metric-val">124</div><div class="metric-lbl">Total Applicants</div></div>
+    <div class="metric"><div class="metric-icon">✅</div><div class="metric-val">23</div><div class="metric-lbl">Shortlisted</div></div>
+    <div class="metric"><div class="metric-icon">🧠</div><div class="metric-val">98%</div><div class="metric-lbl">AI Accuracy</div></div>
+  </div>
+ 
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('hr','jobs');playClick()">💼 Job Postings</button>
+    <button class="tab" onclick="switchTab('hr','candidates');playClick()">👥 Candidates</button>
+    <button class="tab" onclick="switchTab('hr','analysis');playClick()">📊 Analysis</button>
+    <button class="tab" onclick="switchTab('hr','ranking');playClick()">🏆 Rankings</button>
+  </div>
+ 
+  <!-- JOBS TAB -->
+  <div class="tab-panel active" id="hr-jobs">
+    <div style="display:flex;flex-direction:column;gap:1rem;" id="jobList">
+      <div class="job-card">
+        <div class="job-info">
+          <h3>Senior Data Scientist</h3>
+          <div class="job-meta">
+            <span>🏢 TechCorp Inc.</span>
+            <span>📍 Hyderabad, India</span>
+            <span>💰 ₹25–40 LPA</span>
+            <span>📅 Deadline: Mar 30, 2025</span>
+            <span style="color:var(--green);">👤 47 Applicants</span>
+          </div>
+        </div>
+        <div class="job-actions">
+          <span class="skill-tag skill-match" style="font-size:0.72rem;">Active</span>
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('hr','candidates');switchToRankings();playClick()">View Candidates</button>
+          <button class="explain-btn" onclick="playClick()">✏️ Edit</button>
+          <button class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:var(--red-light);border:1px solid rgba(239,68,68,0.3);border-radius:8px;cursor:pointer;font-size:0.75rem;font-weight:600;" onclick="playClick();showToast('🗑️','Job posting deleted','error')">🗑️</button>
+        </div>
+      </div>
+      <div class="job-card">
+        <div class="job-info">
+          <h3>Full Stack Engineer</h3>
+          <div class="job-meta">
+            <span>🏢 StartupXYZ</span>
+            <span>📍 Bangalore, India</span>
+            <span>💰 ₹15–25 LPA</span>
+            <span>📅 Deadline: Apr 15, 2025</span>
+            <span style="color:var(--green);">👤 31 Applicants</span>
+          </div>
+        </div>
+        <div class="job-actions">
+          <span class="skill-tag skill-match" style="font-size:0.72rem;">Active</span>
+          <button class="btn btn-secondary btn-sm" onclick="playClick()">View Candidates</button>
+          <button class="explain-btn" onclick="playClick()">✏️ Edit</button>
+        </div>
+      </div>
+      <div class="job-card">
+        <div class="job-info">
+          <h3>DevOps Engineer</h3>
+          <div class="job-meta">
+            <span>🏢 CloudSystems Ltd.</span>
+            <span>📍 Remote</span>
+            <span>💰 ₹18–30 LPA</span>
+            <span>📅 Deadline: Mar 20, 2025</span>
+            <span style="color:var(--yellow);">👤 19 Applicants</span>
+          </div>
+        </div>
+        <div class="job-actions">
+          <span class="skill-tag skill-miss" style="font-size:0.72rem;">Expired</span>
+          <button class="btn btn-secondary btn-sm" onclick="playClick()">View Candidates</button>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- CANDIDATES TAB -->
+  <div class="tab-panel" id="hr-candidates">
+    <div class="gcard" style="margin-bottom:1.5rem;">
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <input class="form-input" style="flex:1;min-width:200px;" placeholder="🔍 Search candidates...">
+        <select class="form-input" style="max-width:200px;" onchange="playClick()">
+          <option>All Jobs</option>
+          <option>Senior Data Scientist</option>
+          <option>Full Stack Engineer</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="analyzeAll();playSuccess()">🧠 Analyze All</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="lb-table">
+        <thead><tr>
+          <th>Rank</th><th>Candidate</th><th>Role</th><th>Match Score</th><th>Skills</th><th>Experience</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="hrCandTable">
+          <tr><td><span class="rank-badge r1">1</span></td><td>👤 Alex Chen</td><td>Data Scientist</td><td><div class="score-bar"><div class="score-mini-bar"><div class="score-mini-fill" style="width:92%"></div></div><strong style="color:var(--green)">92%</strong></div></td><td><div style="display:flex;gap:0.3rem;flex-wrap:wrap"><span class="skill-tag skill-match" style="font-size:0.7rem">Python</span><span class="skill-tag skill-match" style="font-size:0.7rem">ML</span><span class="skill-tag skill-match" style="font-size:0.7rem">SQL</span></div></td><td>5 yrs</td><td><button class="explain-btn" onclick="openExplainModal('Alex Chen',92);playClick()">Why #1?</button></td></tr>
+          <tr><td><span class="rank-badge r2">2</span></td><td>👤 Sarah Kim</td><td>Data Scientist</td><td><div class="score-bar"><div class="score-mini-bar"><div class="score-mini-fill" style="width:87%"></div></div><strong style="color:var(--green)">87%</strong></div></td><td><div style="display:flex;gap:0.3rem;flex-wrap:wrap"><span class="skill-tag skill-match" style="font-size:0.7rem">Python</span><span class="skill-tag skill-match" style="font-size:0.7rem">NLP</span><span class="skill-tag skill-miss" style="font-size:0.7rem">Docker</span></div></td><td>4 yrs</td><td><button class="explain-btn" onclick="openExplainModal('Sarah Kim',87);playClick()">Why #2?</button></td></tr>
+          <tr><td><span class="rank-badge r3">3</span></td><td>👤 David Roy</td><td>Data Scientist</td><td><div class="score-bar"><div class="score-mini-bar"><div class="score-mini-fill" style="width:74%"></div></div><strong style="color:var(--yellow)">74%</strong></div></td><td><div style="display:flex;gap:0.3rem;flex-wrap:wrap"><span class="skill-tag skill-match" style="font-size:0.7rem">Python</span><span class="skill-tag skill-miss" style="font-size:0.7rem">ML</span><span class="skill-tag skill-miss" style="font-size:0.7rem">AWS</span></div></td><td>2 yrs</td><td><button class="explain-btn" onclick="openExplainModal('David Roy',74);playClick()">Why #3?</button></td></tr>
+          <tr><td><span class="rank-badge rn">4</span></td><td>👤 Priya Sharma</td><td>Data Scientist</td><td><div class="score-bar"><div class="score-mini-bar"><div class="score-mini-fill" style="width:68%;background:var(--yellow)"></div></div><strong style="color:var(--yellow)">68%</strong></div></td><td><div style="display:flex;gap:0.3rem;flex-wrap:wrap"><span class="skill-tag skill-match" style="font-size:0.7rem">SQL</span><span class="skill-tag skill-miss" style="font-size:0.7rem">Python</span></div></td><td>3 yrs</td><td><button class="explain-btn" onclick="openExplainModal('Priya Sharma',68);playClick()">Why #4?</button></td></tr>
+          <tr><td><span class="rank-badge rn">5</span></td><td>👤 Marcus Liu</td><td>Data Scientist</td><td><div class="score-bar"><div class="score-mini-bar"><div class="score-mini-fill" style="width:45%;background:var(--red)"></div></div><strong style="color:var(--red)">45%</strong></div></td><td><div style="display:flex;gap:0.3rem;flex-wrap:wrap"><span class="skill-tag skill-miss" style="font-size:0.7rem">Python</span><span class="skill-tag skill-miss" style="font-size:0.7rem">ML</span></div></td><td>1 yr</td><td><button class="explain-btn" onclick="openExplainModal('Marcus Liu',45);playClick()">Why #5?</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+ 
+  <!-- ANALYSIS TAB -->
+  <div class="tab-panel" id="hr-analysis">
+    <div class="charts-grid">
+      <div class="chart-wrap"><div class="chart-title">📊 Applicants per Job</div><canvas id="hrJobChart"></canvas></div>
+      <div class="chart-wrap"><div class="chart-title">🎯 Match Score Distribution</div><canvas id="hrMatchChart"></canvas></div>
+      <div class="chart-wrap"><div class="chart-title">🔧 Top Skills in Pool</div><canvas id="hrSkillChart"></canvas></div>
+      <div class="chart-wrap"><div class="chart-title">📅 Applications Timeline</div><canvas id="hrTimeChart"></canvas></div>
+    </div>
+  </div>
+ 
+  <!-- RANKING TAB -->
+  <div class="tab-panel" id="hr-ranking">
+    <div style="overflow-x:auto;">
+      <table class="lb-table">
+        <thead><tr><th>Rank</th><th>Candidate</th><th>Match</th><th>Skills</th><th>Experience</th><th>Education</th><th>Explanation</th></tr></thead>
+        <tbody>
+          <tr><td><span class="rank-badge r1">🥇</span></td><td>Alex Chen</td><td><strong style="color:var(--green)">92%</strong></td><td>85%</td><td>5 yrs</td><td>M.S. CS</td><td><button class="explain-btn" onclick="openExplainModal('Alex Chen',92);playClick()">📖 View Explanation</button></td></tr>
+          <tr><td><span class="rank-badge r2">🥈</span></td><td>Sarah Kim</td><td><strong style="color:var(--green)">87%</strong></td><td>80%</td><td>4 yrs</td><td>B.S. Stats</td><td><button class="explain-btn" onclick="openExplainModal('Sarah Kim',87);playClick()">📖 View Explanation</button></td></tr>
+          <tr><td><span class="rank-badge r3">🥉</span></td><td>David Roy</td><td><strong style="color:var(--yellow)">74%</strong></td><td>65%</td><td>2 yrs</td><td>B.E. IT</td><td><button class="explain-btn" onclick="openExplainModal('David Roy',74);playClick()">📖 View Explanation</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div><!-- end hr section -->
+ 
+<!-- ===================== ADMIN DASHBOARD ===================== -->
+<div id="sec-admin" style="display:none;max-width:1200px;margin:0 auto;padding:5rem 2rem;">
+  <button class="btn btn-secondary btn-sm" onclick="showSection('home');playClick()" style="margin-bottom:1.5rem;">← Back to Home</button>
+  <div class="dash-header">
+    <div>
+      <h1 class="dash-title">⚙️ ADMIN DASHBOARD</h1>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Full system access — manage users, monitor activity</p>
+    </div>
+    <div style="display:flex;gap:0.5rem;">
+      <button class="btn btn-yellow btn-sm" onclick="playClick();showToast('📊','Reports generated!','success')">📊 Generate Report</button>
+      <button class="btn btn-red btn-sm" onclick="playClick();showToast('🔄','System refreshed','success')">🔄 Refresh</button>
+    </div>
+  </div>
+ 
+  <div class="metrics">
+    <div class="metric"><div class="metric-icon">👥</div><div class="metric-val">1,284</div><div class="metric-lbl">Total Users</div></div>
+    <div class="metric"><div class="metric-icon">💼</div><div class="metric-val">56</div><div class="metric-lbl">Job Postings</div></div>
+    <div class="metric"><div class="metric-icon">📄</div><div class="metric-val">3,421</div><div class="metric-lbl">Resumes Analyzed</div></div>
+    <div class="metric"><div class="metric-icon">🏢</div><div class="metric-val">24</div><div class="metric-lbl">HR Accounts</div></div>
+    <div class="metric"><div class="metric-icon">⚠️</div><div class="metric-val">3</div><div class="metric-lbl">Spam Flagged</div></div>
+    <div class="metric"><div class="metric-icon">✅</div><div class="metric-val">98.7%</div><div class="metric-lbl">Uptime</div></div>
+  </div>
+ 
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('admin','analytics');playClick()">📈 Analytics</button>
+    <button class="tab" onclick="switchTab('admin','users');playClick()">👥 Users</button>
+    <button class="tab" onclick="switchTab('admin','hrdata');playClick()">🏢 HR Data</button>
+    <button class="tab" onclick="switchTab('admin','logs');playClick()">📋 Activity Logs</button>
+  </div>
+ 
+  <!-- ANALYTICS -->
+  <div class="tab-panel active" id="admin-analytics">
+    <div class="charts-grid">
+      <div class="chart-wrap"><div class="chart-title">📈 Platform Growth</div><canvas id="adminGrowthChart"></canvas></div>
+      <div class="chart-wrap"><div class="chart-title">👥 User Distribution</div><canvas id="adminUserChart"></canvas></div>
+      <div class="chart-wrap"><div class="chart-title">📊 Job Categories</div><canvas id="adminJobChart"></canvas></div>
+      <div class="chart-wrap"><div class="chart-title">⚡ Daily Activity</div><canvas id="adminActivityChart"></canvas></div>
+    </div>
+  </div>
+ 
+  <!-- USERS -->
+  <div class="tab-panel" id="admin-users">
+    <div class="gcard" style="margin-bottom:1rem;">
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+        <input class="form-input" style="flex:1;min-width:200px;" placeholder="🔍 Search users...">
+        <select class="form-input" style="max-width:160px;" onchange="playClick()">
+          <option>All Roles</option><option>Applicant</option><option>HR</option><option>Admin</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="playClick();showToast('👤','User management coming in full version','')">+ Add User</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="lb-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr><td>#001</td><td>👤 Alex Chen</td><td>alex@email.com</td><td><span class="skill-tag skill-neutral" style="font-size:0.72rem">Applicant</span></td><td><span class="skill-tag skill-match" style="font-size:0.72rem">Active</span></td><td><button class="explain-btn" onclick="playClick()">Manage</button></td></tr>
+          <tr><td>#002</td><td>👤 HR Manager A</td><td>hr@techcorp.com</td><td><span class="skill-tag" style="font-size:0.72rem;background:rgba(59,130,246,0.15);color:var(--blue-light);border:1px solid rgba(59,130,246,0.3)">HR</span></td><td><span class="skill-tag skill-match" style="font-size:0.72rem">Active</span></td><td><button class="explain-btn" onclick="playClick()">Manage</button></td></tr>
+          <tr><td>#003</td><td>👤 Sarah Kim</td><td>sarah@email.com</td><td><span class="skill-tag skill-neutral" style="font-size:0.72rem">Applicant</span></td><td><span class="skill-tag skill-match" style="font-size:0.72rem">Active</span></td><td><button class="explain-btn" onclick="playClick()">Manage</button></td></tr>
+          <tr><td>#004</td><td>⚠️ SpamBot999</td><td>spam@fake.com</td><td><span class="skill-tag skill-neutral" style="font-size:0.72rem">Applicant</span></td><td><span class="skill-tag skill-miss" style="font-size:0.72rem">Flagged</span></td><td><button class="btn btn-sm" style="background:rgba(239,68,68,0.2);color:var(--red);border:1px solid rgba(239,68,68,0.3);border-radius:6px;cursor:pointer;font-size:0.72rem;font-weight:600;" onclick="playClick();showToast('🚫','User banned from platform','error')">Ban User</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+ 
+  <!-- HR DATA -->
+  <div class="tab-panel" id="admin-hrdata">
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+      <div class="gcard">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+          <div>
+            <h3 style="font-weight:700;">TechCorp Inc. HR Account</h3>
+            <p style="color:var(--text-muted);font-size:0.82rem;">📧 hr@techcorp.com | 8 active jobs | 124 applicants</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <span class="skill-tag skill-match" style="font-size:0.72rem">Verified ✅</span>
+            <button class="explain-btn" onclick="playClick();showSection('hr')">View Dashboard</button>
+          </div>
+        </div>
+      </div>
+      <div class="gcard">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+          <div>
+            <h3 style="font-weight:700;">StartupXYZ HR Account</h3>
+            <p style="color:var(--text-muted);font-size:0.82rem;">📧 hr@startupxyz.com | 3 active jobs | 45 applicants</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <span class="skill-tag skill-miss" style="font-size:0.72rem">Pending ⏳</span>
+            <button class="explain-btn" onclick="playClick();showToast('✅','HR account approved!','success')">Approve</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- LOGS -->
+  <div class="tab-panel" id="admin-logs">
+    <div class="gcard">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;line-height:2;color:var(--text-muted);">
+        <div><span style="color:var(--green);">[2025-03-13 14:32:01]</span> ✅ User alex@email.com uploaded resume (PDF, 2.4MB)</div>
+        <div><span style="color:var(--blue);">[2025-03-13 14:31:55]</span> 🧠 AI analysis completed for job #DS-001 | 92% match</div>
+        <div><span style="color:var(--yellow);">[2025-03-13 14:30:12]</span> 💼 HR TechCorp posted new job: "Senior Data Scientist"</div>
+        <div><span style="color:var(--green);">[2025-03-13 14:28:44]</span> ✅ User sarah@email.com registered (Applicant role)</div>
+        <div><span style="color:var(--red);">[2025-03-13 14:25:11]</span> ⚠️ Spam detected: spam@fake.com — 15 rapid uploads blocked</div>
+        <div><span style="color:var(--blue);">[2025-03-13 14:20:33]</span> 🔗 LinkedIn account connected for johndoe@email.com</div>
+        <div><span style="color:var(--green);">[2025-03-13 14:15:22]</span> ✅ HR account hr@techcorp.com approved by admin</div>
+        <div><span style="color:var(--brown-light);">[2025-03-13 14:10:01]</span> 📊 Monthly report generated — 3,421 analyses this month</div>
+        <div><span style="color:var(--blue);">[2025-03-13 14:05:17]</span> 🔄 System backup completed successfully</div>
+        <div><span style="color:var(--green);">[2025-03-13 14:00:00]</span> 🚀 SemantiHire v2.4.1 deployed — all systems nominal</div>
+      </div>
+    </div>
+  </div>
+</div><!-- end admin section -->
+ 
+<!-- ===================== LIVE ANALYZER ===================== -->
+<div id="sec-analyzer" style="display:none;max-width:1000px;margin:0 auto;padding:5rem 2rem;">
+  <button class="btn btn-secondary btn-sm" onclick="showSection('home');playClick()" style="margin-bottom:1.5rem;">← Back to Home</button>
+  <h1 class="dash-title" style="margin-bottom:0.5rem;">🔬 LIVE MATCH ANALYZER</h1>
+  <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:2rem;">Real-time match score as you type — instantly see how well your resume fits the job</p>
+ 
+  <div class="live-analyzer">
+    <div>
+      <label class="form-label" style="margin-bottom:0.5rem;display:block;">📄 Paste Your Resume / Skills</label>
+      <textarea class="form-input live-textarea" id="liveResume" rows="10" placeholder="Paste your resume text or list your skills here..." oninput="liveAnalyze()">Python developer with 4 years experience. Skilled in Machine Learning, SQL, Data Analysis, NLP, TensorFlow, Pandas, NumPy, Scikit-learn. Worked with REST APIs and Flask. Strong background in statistics and data visualization with Tableau.</textarea>
+    </div>
+    <div>
+      <label class="form-label" style="margin-bottom:0.5rem;display:block;">📋 Paste Job Description</label>
+      <textarea class="form-input live-textarea" id="liveJob" rows="10" placeholder="Paste the job description here..." oninput="liveAnalyze()">Looking for a Data Scientist with expertise in Python, Machine Learning, NLP, SQL, Docker, Kubernetes, AWS, TensorFlow, PyTorch. Must have experience in MLOps, cloud deployment, and big data tools like Spark.</textarea>
+    </div>
+  </div>
+ 
+  <div style="margin-top:1.5rem;" class="grid2">
+    <div class="live-score">
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;letter-spacing:0.1em;text-transform:uppercase;">Live Match Score</div>
+      <div class="live-num" id="liveScore">71%</div>
+      <div class="score-badge score-moderate" id="liveBadge" style="margin-top:0.5rem;">⚡ Moderate Match</div>
+      <button class="btn btn-primary" style="margin-top:1rem;" onclick="liveAnalyze();playSuccess()">🔄 Recalculate</button>
+    </div>
+    <div class="gcard">
+      <h4 style="font-weight:700;margin-bottom:1rem;">📊 Quick Breakdown</h4>
+      <div id="liveBreakdown">
+        <div class="strength-bar-wrap">
+          <div class="strength-label"><span>Skill Overlap</span><span id="liveSkill" style="color:var(--green);">70%</span></div>
+          <div class="strength-track"><div class="strength-fill" id="liveSkillBar" style="width:70%;background:var(--green);"></div></div>
+        </div>
+        <div class="strength-bar-wrap">
+          <div class="strength-label"><span>Keyword Density</span><span id="liveKeyword" style="color:var(--blue);">65%</span></div>
+          <div class="strength-track"><div class="strength-fill" id="liveKeywordBar" style="width:65%;background:var(--blue);"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ===================== RESUME BUILDER ===================== -->
+<div id="sec-builder" style="display:none;max-width:1000px;margin:0 auto;padding:5rem 2rem;">
+  <button class="btn btn-secondary btn-sm" onclick="showSection('home');playClick()" style="margin-bottom:1.5rem;">← Back to Home</button>
+  <h1 class="dash-title" style="margin-bottom:0.5rem;">📝 RESUME BUILDER</h1>
+  <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:2rem;">Build a professional resume — then analyze it directly</p>
+ 
+  <div class="gcard">
+    <div class="rb-form">
+      <div class="form-group"><label class="form-label">👤 Full Name *</label><input class="form-input" placeholder="John Doe"></div>
+      <div class="form-group"><label class="form-label">📧 Email *</label><input class="form-input" placeholder="john@email.com" type="email"></div>
+      <div class="form-group"><label class="form-label">📱 Phone</label><input class="form-input" placeholder="+91 9876543210"></div>
+      <div class="form-group"><label class="form-label">📍 Location</label><input class="form-input" placeholder="Hyderabad, India"></div>
+      <div class="form-group"><label class="form-label">💼 LinkedIn URL</label><input class="form-input" placeholder="linkedin.com/in/johndoe"></div>
+      <div class="form-group"><label class="form-label">🐙 GitHub URL</label><input class="form-input" placeholder="github.com/johndoe"></div>
+      <div class="form-group full"><label class="form-label">🎯 Professional Summary</label><textarea class="form-input" rows="3" placeholder="A passionate data scientist with 4 years of experience..."></textarea></div>
+      <div class="form-group full"><label class="form-label">🔧 Skills (comma-separated)</label><input class="form-input" placeholder="Python, Machine Learning, SQL, TensorFlow, NLP"></div>
+      <div class="form-group full"><label class="form-label">💼 Work Experience</label><textarea class="form-input" rows="4" placeholder="Job Title @ Company (Year–Year)&#10;• Achievement 1&#10;• Achievement 2"></textarea></div>
+      <div class="form-group full"><label class="form-label">🎓 Education</label><textarea class="form-input" rows="3" placeholder="Degree — University, Year"></textarea></div>
+      <div class="form-group full"><label class="form-label">📜 Certifications</label><input class="form-input" placeholder="AWS ML Specialist, Google Data Engineer..."></div>
+      <div class="form-group full"><label class="form-label">🎨 Hobbies & Interests</label><input class="form-input" placeholder="Open-source contribution, Data blogging..."></div>
+    </div>
+    <div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="previewResume();playSuccess()">👁️ Preview Resume</button>
+      <button class="btn btn-blue" onclick="showSection('applicant');switchTab('app','upload');playClick()">🧠 Analyze This Resume</button>
+      <button class="btn btn-secondary" onclick="playClick();showToast('💾','Resume saved!','success')">💾 Save Draft</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- ===================== HOW IT WORKS ===================== -->
+<div id="sec-howit" style="display:none;max-width:1200px;margin:0 auto;padding:5rem 2rem;">
+  <button class="btn btn-secondary btn-sm" onclick="showSection('home');playClick()" style="margin-bottom:1.5rem;">← Back to Home</button>
+  <div style="text-align:center;margin-bottom:3rem;">
+    <h1 class="dash-title">HOW IT <span style="color:var(--green)">WORKS</span></h1>
+    <p style="color:var(--text-muted)">5 simple steps to smarter hiring</p>
+  </div>
+  <div class="steps">
+    <div class="step fade-in">
+      <div class="step-num">01</div>
+      <div class="step-icon">💼</div>
+      <div class="step-title">HR Posts Job</div>
+      <div class="step-desc">HR team creates a detailed job vacancy with required skills, experience, and qualifications using our structured form.</div>
+    </div>
+    <div class="step fade-in">
+      <div class="step-num">02</div>
+      <div class="step-icon">📤</div>
+      <div class="step-title">Applicant Uploads</div>
+      <div class="step-desc">Candidates upload their resume (PDF/DOCX) or build one directly in SemantiHire's resume builder.</div>
+    </div>
+    <div class="step fade-in">
+      <div class="step-num">03</div>
+      <div class="step-icon">🧠</div>
+      <div class="step-title">AI Analyzes</div>
+      <div class="step-desc">Our NLP engine performs deep semantic analysis — comparing skills, experience, education, and context beyond simple keywords.</div>
+    </div>
+    <div class="step fade-in">
+      <div class="step-num">04</div>
+      <div class="step-icon">📊</div>
+      <div class="step-title">Scores & Rankings</div>
+      <div class="step-desc">Candidates are scored and ranked with explainable AI — HR sees exactly why each candidate ranked where they did.</div>
+    </div>
+    <div class="step fade-in">
+      <div class="step-num">05</div>
+      <div class="step-icon">🎯</div>
+      <div class="step-title">Smart Hiring</div>
+      <div class="step-desc">HR makes data-driven decisions. Candidates get skill gap suggestions to improve their chances for future applications.</div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ===================== MODALS ===================== -->
+ 
+<!-- EXPLAIN MODAL -->
+<div class="modal-overlay" id="explainModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">🏆 <span id="explainName">Alex Chen</span> — Rank #1</div>
+        <div style="color:var(--text-muted);font-size:0.85rem;">AI Ranking Explanation</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('explainModal');playClick()">✕</button>
+    </div>
+ 
+    <div class="gcard" style="margin-bottom:1rem;text-align:center;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:2.5rem;color:var(--green);" id="explainScore">92%</div>
+      <div style="color:var(--text-muted);font-size:0.85rem;">Overall Match Score</div>
+    </div>
+ 
+    <h4 style="font-weight:700;margin-bottom:0.75rem;">✅ Why This Candidate Ranked Higher</h4>
+    <div id="explainReasons">
+      <div class="suggestion"><span class="suggestion-icon">🎯</span><div class="suggestion-text"><strong>85% skill match</strong> with job description — highest in pool</div></div>
+      <div class="suggestion"><span class="suggestion-icon">⏱️</span><div class="suggestion-text"><strong>5 years experience</strong> in required field — exceeds 3yr requirement</div></div>
+      <div class="suggestion"><span class="suggestion-icon">🎓</span><div class="suggestion-text"><strong>M.S. Computer Science</strong> — directly relevant to role</div></div>
+      <div class="suggestion"><span class="suggestion-icon">🔑</span><div class="suggestion-text">Matches key technologies: <strong>Python, SQL, NLP, ML</strong></div></div>
+    </div>
+ 
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0;">
+      <div>
+        <h4 style="font-weight:700;margin-bottom:0.75rem;font-size:0.85rem;color:var(--green);">✅ Matched Skills</h4>
+        <div class="skills-grid" id="explainMatched">
+          <span class="skill-tag skill-match">Python</span>
+          <span class="skill-tag skill-match">SQL</span>
+          <span class="skill-tag skill-match">ML</span>
+          <span class="skill-tag skill-match">NLP</span>
+          <span class="skill-tag skill-match">TensorFlow</span>
+        </div>
+      </div>
+      <div>
+        <h4 style="font-weight:700;margin-bottom:0.75rem;font-size:0.85rem;color:var(--red);">❌ Missing Skills</h4>
+        <div class="skills-grid" id="explainMissing">
+          <span class="skill-tag skill-miss">Docker</span>
+          <span class="skill-tag skill-miss">AWS</span>
+        </div>
+      </div>
+    </div>
+ 
+    <h4 style="font-weight:700;margin-bottom:0.75rem;">📊 Score Contribution</h4>
+    <div id="explainBreakdown">
+      <div class="strength-bar-wrap">
+        <div class="strength-label"><span>Skills Match</span><span style="color:var(--green);">50%</span></div>
+        <div class="strength-track"><div class="strength-fill" style="width:50%;background:var(--green);"></div></div>
+      </div>
+      <div class="strength-bar-wrap">
+        <div class="strength-label"><span>Experience</span><span style="color:var(--blue);">25%</span></div>
+        <div class="strength-track"><div class="strength-fill" style="width:25%;background:var(--blue);"></div></div>
+      </div>
+      <div class="strength-bar-wrap">
+        <div class="strength-label"><span>Education</span><span style="color:var(--yellow);">15%</span></div>
+        <div class="strength-track"><div class="strength-fill" style="width:15%;background:var(--yellow);"></div></div>
+      </div>
+      <div class="strength-bar-wrap">
+        <div class="strength-label"><span>Certifications</span><span style="color:var(--brown-light);">10%</span></div>
+        <div class="strength-track"><div class="strength-fill" style="width:10%;background:var(--brown-light);"></div></div>
+      </div>
+    </div>
+ 
+    <div style="margin-top:1rem;">
+      <h4 style="font-weight:700;margin-bottom:0.75rem;">💡 How to Improve</h4>
+      <div class="suggestion"><span class="suggestion-icon">🐳</span><div class="suggestion-text">Add <strong>Docker & Kubernetes</strong> to boost match by ~8%</div></div>
+      <div class="suggestion"><span class="suggestion-icon">☁️</span><div class="suggestion-text">Include <strong>AWS or GCP</strong> cloud experience for full score</div></div>
+    </div>
+ 
+    <div style="margin-top:1.5rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" onclick="closeModal('explainModal');playClick()">Close</button>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('explainModal');showSection('applicant');switchTab('app','results');playClick()">View Full Analysis</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- JOB MODAL -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">💼 Post New Job</div>
+      <button class="modal-close" onclick="closeModal('jobModal');playClick()">✕</button>
+    </div>
+    <div class="job-form">
+      <div class="form-group"><label class="form-label">Job Title *</label><input class="form-input" placeholder="e.g. Senior Data Scientist"></div>
+      <div class="form-group"><label class="form-label">Company Name *</label><input class="form-input" placeholder="TechCorp Inc."></div>
+      <div class="form-group"><label class="form-label">Location</label><input class="form-input" placeholder="Hyderabad / Remote"></div>
+      <div class="form-group"><label class="form-label">Salary Range</label><input class="form-input" placeholder="₹20–35 LPA"></div>
+      <div class="form-group"><label class="form-label">Experience Required</label><input class="form-input" placeholder="3+ years"></div>
+      <div class="form-group"><label class="form-label">Application Deadline</label><input class="form-input" type="date"></div>
+      <div class="form-group full"><label class="form-label">Job Description *</label><textarea class="form-input" rows="4" placeholder="Describe the role, responsibilities, and team..."></textarea></div>
+      <div class="form-group full"><label class="form-label">Required Skills</label><input class="form-input" placeholder="Python, ML, SQL, Docker, AWS..."></div>
+      <div class="form-group full"><label class="form-label">Education Requirements</label><input class="form-input" placeholder="B.E./B.Tech/M.S. in CS or related field"></div>
+    </div>
+    <div style="margin-top:1.5rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="publishJob();playSuccess()">📢 Publish Job</button>
+      <button class="btn btn-secondary" onclick="closeModal('jobModal');playClick()">Cancel</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- RESUME PREVIEW MODAL -->
+<div class="modal-overlay" id="previewModal">
+  <div class="modal" style="max-width:700px;">
+    <div class="modal-header">
+      <div class="modal-title">👁️ Resume Preview</div>
+      <button class="modal-close" onclick="closeModal('previewModal');playClick()">✕</button>
+    </div>
+    <div style="background:white;color:#111;border-radius:12px;padding:2rem;font-family:'Outfit',sans-serif;line-height:1.6;">
+      <div style="text-align:center;border-bottom:3px solid #22c55e;padding-bottom:1rem;margin-bottom:1.5rem;">
+        <h1 style="font-size:1.8rem;font-weight:800;color:#0a0f0a;margin-bottom:0.3rem;">John Doe</h1>
+        <p style="color:#4a7a4a;font-size:0.9rem;">📧 john@email.com | 📱 +91 9876543210 | 📍 Hyderabad, India</p>
+        <p style="color:#3b82f6;font-size:0.85rem;">🔗 linkedin.com/in/johndoe | 🐙 github.com/johndoe</p>
+      </div>
+      <h3 style="color:#15803d;font-size:0.9rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">Professional Summary</h3>
+      <p style="font-size:0.9rem;color:#333;margin-bottom:1.5rem;">A passionate data scientist with 4 years of experience in ML, NLP, and data engineering. Proven track record of delivering high-impact models in production environments.</p>
+      <h3 style="color:#15803d;font-size:0.9rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">Skills</h3>
+      <p style="font-size:0.85rem;color:#333;margin-bottom:1.5rem;">Python • Machine Learning • SQL • TensorFlow • NLP • Pandas • NumPy • Data Visualization</p>
+      <h3 style="color:#15803d;font-size:0.9rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">Experience</h3>
+      <p style="font-size:0.9rem;font-weight:700;margin-bottom:0.3rem;">Senior Data Scientist @ TechCorp (2021–Present)</p>
+      <p style="font-size:0.85rem;color:#555;">• Built ML pipelines processing 10M+ records • Deployed NLP systems at scale • Improved model accuracy by 34%</p>
+    </div>
+    <div style="margin-top:1rem;display:flex;gap:0.75rem;">
+      <button class="btn btn-primary btn-sm" onclick="playSuccess();showToast('📄','Resume exported as PDF!','success')">📄 Export PDF</button>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('previewModal');playClick()">Close</button>
+    </div>
+  </div>
+</div>
+ 
+</div><!-- end wrap -->
+ 
+<!-- FOOTER -->
+<footer class="footer" style="position:relative;z-index:1;">
+  <div class="footer-logo">SemantiHire</div>
+  <p>AI-Powered Resume Intelligence Platform</p>
+  <p style="margin-top:0.5rem;font-size:0.75rem;opacity:0.5;">🧠 Built with NLP Semantic Matching • 🔒 Privacy First • 📱 Mobile Ready</p>
+</footer>
+ 
+<script>
+// ====== AUDIO ENGINE ======
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function getCtx(){if(!audioCtx)audioCtx=new AudioCtx();return audioCtx;}
+function playTone(freq,type,dur,gain=0.15){
+  try{
+    const ctx=getCtx();
+    const o=ctx.createOscillator();
+    const g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.type=type;o.frequency.value=freq;
+    g.gain.setValueAtTime(gain,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur);
+    o.start();o.stop(ctx.currentTime+dur);
+  }catch(e){}
+}
+function playClick(){playTone(800,'sine',0.08,0.1);}
+function playSuccess(){
+  playTone(523,'sine',0.12);
+  setTimeout(()=>playTone(659,'sine',0.12),100);
+  setTimeout(()=>playTone(784,'sine',0.18),200);
+}
+function playError(){playTone(200,'sawtooth',0.3,0.08);}
+function playUpload(){
+  playTone(440,'sine',0.1);
+  setTimeout(()=>playTone(550,'sine',0.1),80);
+  setTimeout(()=>playTone(660,'sine',0.15),160);
+}
+ 
+// ====== THEME ======
+function toggleTheme(){
+  const t=document.documentElement.getAttribute('data-theme');
+  document.documentElement.setAttribute('data-theme',t==='dark'?'light':'dark');
+  document.querySelector('.theme-toggle').textContent=t==='dark'?'🌙':'☀️';
+}
+ 
+// ====== SECTIONS ======
+const sections=['home','applicant','hr','admin','analyzer','builder','howit'];
+function showSection(id){
+  sections.forEach(s=>{
+    const el=document.getElementById('sec-'+s);
+    if(el)el.style.display=s===id?'block':'none';
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(id==='home')document.querySelector('.nav-btn').classList.add('active');
+ 
+  // init charts when section shown
+  if(id==='applicant'){setTimeout(initApplicantCharts,100);animateScoreRing(78);}
+  if(id==='hr'){setTimeout(initHRCharts,100);}
+  if(id==='admin'){setTimeout(initAdminCharts,100);}
+  if(id==='analyzer'){setTimeout(liveAnalyze,100);}
+}
+function scrollToTop(){showSection('home');}
+ 
+// ====== MOBILE MENU ======
+let menuOpen=false;
+function toggleMenu(){
+  menuOpen=!menuOpen;
+  document.getElementById('mobileMenu').classList.toggle('open',menuOpen);
+}
+ 
+// ====== TOAST ======
+let toastTimer=null;
+function showToast(icon,msg,type){
+  const t=document.getElementById('toast');
+  const colors={'success':'var(--green)','error':'var(--red)','':'var(--blue)'};
+  t.style.borderColor=colors[type]||'var(--card-border)';
+  document.getElementById('toastIcon').textContent=icon;
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3500);
+}
+ 
+// ====== TABS ======
+function switchTab(dash,tab){
+  document.querySelectorAll(`#sec-${dash} .tab-panel`).forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll(`#sec-${dash} .tab`).forEach(b=>b.classList.remove('active'));
+  const panel=document.getElementById(`${dash}-${tab}`);
+  if(panel)panel.classList.add('active');
+  const tabs=document.querySelectorAll(`#sec-${dash} .tab`);
+  const tabNames=['upload','results','heatmap','connect','privacy','jobs','candidates','analysis','ranking','analytics','users','hrdata','logs'];
+  const idx=tabNames.indexOf(tab);
+  if(tabs[idx-['upload','results','heatmap','connect','privacy'].indexOf(tab)]){
+    // find by matching text roughly
+    tabs.forEach(t=>{if(t.textContent.toLowerCase().includes(tab.toLowerCase().substring(0,4)))t.classList.add('active');});
+  }
+}
+ 
+// ====== FILE UPLOAD ======
+let uploadedFilesList=[];
+function triggerUpload(){document.getElementById('fileInput').click();}
+function handleFiles(e){processFiles(Array.from(e.target.files));}
+function dragOver(e){e.preventDefault();document.getElementById('uploadZone').classList.add('dragging');}
+function dragLeave(e){document.getElementById('uploadZone').classList.remove('dragging');}
+function dropFile(e){
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('dragging');
+  processFiles(Array.from(e.dataTransfer.files));
+}
+function processFiles(files){
+  if(uploadedFilesList.length+files.length>3){showToast('⚠️','Maximum 3 files allowed','error');playError();return;}
+  const valid=files.filter(f=>f.name.match(/\.(pdf|docx)$/i));
+  if(valid.length===0){showToast('❌','Only PDF and DOCX files supported','error');playError();return;}
+  simulateUpload(valid);
+}
+function simulateUpload(files){
+  const pb=document.getElementById('progressBar');
+  const pf=document.getElementById('progressFill');
+  pb.style.display='block';pf.style.width='0%';
+  let progress=0;
+  playUpload();
+  const interval=setInterval(()=>{
+    progress+=Math.random()*20;
+    if(progress>=100){
+      progress=100;pf.style.width='100%';
+      clearInterval(interval);
+      setTimeout(()=>{
+        pb.style.display='none';pf.style.width='0%';
+        files.forEach(f=>addFileToList(f));
+        showToast('✅',`${files.length} file(s) uploaded successfully!`,'success');
+        playSuccess();
+      },400);
+    } else {pf.style.width=progress+'%';}
+  },120);
+}
+function addFileToList(file){
+  uploadedFilesList.push(file.name||file);
+  renderFileList();
+}
+function renderFileList(){
+  const container=document.getElementById('uploadedFiles');
+  container.innerHTML=uploadedFilesList.map((n,i)=>`
+    <div class="file-item">
+      <div class="file-item-name">${n.endsWith('.pdf')||n.endsWith('.PDF')?'📄':'📝'} ${n||'demo_resume.pdf'}</div>
+      <button class="file-remove" onclick="removeFile(${i});playClick()">✕</button>
+    </div>`).join('');
+}
+function removeFile(i){uploadedFilesList.splice(i,1);renderFileList();playClick();}
+function clearFiles(){uploadedFilesList=[];renderFileList();playClick();}
+ 
+// Add demo file
+uploadedFilesList=['john_doe_resume.pdf'];
+renderFileList();
+ 
+// ====== SCORE RING ======
+function animateScoreRing(pct){
+  const circle=document.getElementById('scoreCircle');
+  const numEl=document.getElementById('scoreNum');
+  const badge=document.getElementById('scoreBadge');
+  if(!circle)return;
+  const r=70,circ=2*Math.PI*r;
+  const offset=circ*(1-pct/100);
+  circle.style.strokeDasharray=`${circ*pct/100} ${circ}`;
+  const color=pct>=80?'var(--green)':pct>=60?'var(--yellow)':'var(--red)';
+  circle.style.stroke=color;
+  let count=0;
+  const interval=setInterval(()=>{
+    count+=2;if(count>pct)count=pct;
+    numEl.textContent=count+'%';
+    if(count>=pct)clearInterval(interval);
+  },20);
+  if(pct>=80){badge.className='score-badge score-excellent';badge.textContent='🌟 Excellent Match';}
+  else if(pct>=60){badge.className='score-badge score-moderate';badge.textContent='⚡ Moderate Match';}
+  else{badge.className='score-badge score-low';badge.textContent='⚠️ Needs Improvement';}
+}
+ 
+// ====== ANALYZE RESUME ======
+function analyzeResume(){
+  showToast('🧠','AI analyzing your resume...','');
+  setTimeout(()=>{
+    showSection('applicant');
+    switchTab('app','results');
+    animateScoreRing(78);
+    initApplicantCharts();
+    showToast('✅','Analysis complete! Score: 78%','success');
+    playSuccess();
+    document.querySelectorAll('#sec-applicant .tab').forEach((t,i)=>{t.classList.toggle('active',i===1);});
+    document.querySelectorAll('#sec-applicant .tab-panel').forEach((p,i)=>{p.classList.toggle('active',i===1);});
+  },1800);
+}
+ 
+// ====== LIVE ANALYZER ======
+function liveAnalyze(){
+  const resume=(document.getElementById('liveResume')||{}).value||'';
+  const job=(document.getElementById('liveJob')||{}).value||'';
+  const resumeWords=new Set(resume.toLowerCase().match(/\b\w{4,}\b/g)||[]);
+  const jobWords=(job.toLowerCase().match(/\b\w{4,}\b/g)||[]);
+  const jobSet=new Set(jobWords);
+  let matches=0;
+  jobSet.forEach(w=>{if(resumeWords.has(w))matches++;});
+  const pct=Math.min(95,Math.max(10,Math.round((matches/Math.max(jobSet.size,1))*100)));
+  const el=document.getElementById('liveScore');
+  const badge=document.getElementById('liveBadge');
+  const skillEl=document.getElementById('liveSkill');
+  const skillBar=document.getElementById('liveSkillBar');
+  const kwEl=document.getElementById('liveKeyword');
+  const kwBar=document.getElementById('liveKeywordBar');
+  if(el)el.textContent=pct+'%';
+  if(badge){
+    if(pct>=80){badge.className='score-badge score-excellent';badge.textContent='🌟 Excellent Match';}
+    else if(pct>=60){badge.className='score-badge score-moderate';badge.textContent='⚡ Moderate Match';}
+    else{badge.className='score-badge score-low';badge.textContent='⚠️ Needs Improvement';}
+  }
+  const skillPct=Math.min(95,pct+5);
+  const kwPct=Math.max(10,pct-8);
+  if(skillEl)skillEl.textContent=skillPct+'%';
+  if(skillBar)skillBar.style.width=skillPct+'%';
+  if(kwEl)kwEl.textContent=kwPct+'%';
+  if(kwBar)kwBar.style.width=kwPct+'%';
+}
+ 
+// ====== DEMO RUN ======
+function runDemo(){
+  showToast('🎮','Loading demo analysis...','');
+  setTimeout(()=>{
+    showSection('applicant');
+    setTimeout(()=>{
+      switchTab('app','results');
+      animateScoreRing(78);
+      initApplicantCharts();
+      showToast('🎮','Demo loaded! Explore all tabs 👆','success');
+      playSuccess();
+      document.querySelectorAll('#sec-applicant .tab').forEach((t,i)=>{t.classList.toggle('active',i===1);});
+      document.querySelectorAll('#sec-applicant .tab-panel').forEach((p,i)=>{p.classList.toggle('active',i===1);});
+    },200);
+  },800);
+}
+ 
+// ====== MODALS ======
+function openExplainModal(name,score){
+  document.getElementById('explainName').textContent=name;
+  document.getElementById('explainScore').textContent=score+'%';
+  document.getElementById('explainModal').classList.add('active');
+}
+function closeModal(id){document.getElementById(id).classList.remove('active');}
+function openJobModal(){document.getElementById('jobModal').classList.add('active');}
+function publishJob(){
+  closeModal('jobModal');
+  showToast('📢','Job posted successfully!','success');
+  playSuccess();
+}
+function previewResume(){document.getElementById('previewModal').classList.add('active');}
+ 
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',e=>{if(e.target===o){closeModal(o.id);playClick();}});
+});
+ 
+// ====== CONNECT ACCOUNTS ======
+function toggleConnect(card,name){
+  const connected=card.classList.toggle('connected');
+  const status=card.querySelector('.connect-status');
+  status.className='connect-status'+(connected?' ok':'');
+  status.textContent=connected?'✅ Connected':'Not connected';
+  showToast(connected?'🔗':'🔓',`${name} ${connected?'connected':'disconnected'}`,connected?'success':'');
+}
+ 
+// ====== HR ANALYZE ALL ======
+function analyzeAll(){
+  showToast('🧠','Analyzing all resumes with AI...','');
+  setTimeout(()=>showToast('✅','All 5 candidates analyzed & ranked!','success'),2000);
+}
+ 
+function switchToRankings(){
+  setTimeout(()=>switchTab('hr','candidates'),100);
+}
+ 
+// ====== COUNTER ANIMATION ======
+function animateCounter(el,target,suffix=''){
+  let count=0;
+  const step=Math.ceil(target/60);
+  const interval=setInterval(()=>{
+    count=Math.min(count+step,target);
+    el.textContent=count.toLocaleString()+suffix;
+    if(count>=target)clearInterval(interval);
+  },25);
+}
+ 
+// ====== CHARTS ======
+let chartInstances={};
+function destroyChart(id){if(chartInstances[id]){chartInstances[id].destroy();delete chartInstances[id];}}
+function createChart(id,config){
+  destroyChart(id);
+  const canvas=document.getElementById(id);
+  if(!canvas)return;
+  chartInstances[id]=new Chart(canvas,config);
+  return chartInstances[id];
+}
+ 
+const chartDefaults={
+  color:'rgba(255,255,255,0.7)',
+  borderColor:'rgba(255,255,255,0.1)',
+  gridColor:'rgba(255,255,255,0.06)',
+};
+ 
+function initApplicantCharts(){
+  createChart('skillChart',{type:'bar',data:{labels:['Python','SQL','ML','NLP','TensorFlow','Docker','AWS'],datasets:[{label:'Skill Match %',data:[95,90,88,80,72,0,0],backgroundColor:['#22c55e','#22c55e','#22c55e','#22c55e','#eab308','#ef4444','#ef4444'],borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,grid:{color:chartDefaults.gridColor},ticks:{color:chartDefaults.color}},x:{grid:{display:false},ticks:{color:chartDefaults.color}}}}});
+  createChart('scoreContribChart',{type:'doughnut',data:{labels:['Skills 50%','Experience 25%','Education 15%','Certs 10%'],datasets:[{data:[50,25,15,10],backgroundColor:['#22c55e','#3b82f6','#eab308','#92400e'],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:chartDefaults.color,padding:12,font:{size:11}}}}}});
+  createChart('radarChart',{type:'radar',data:{labels:['Python','SQL','ML','NLP','Cloud','DevOps'],datasets:[{label:'Candidate',data:[95,90,88,80,30,20],borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.15)',pointBackgroundColor:'#22c55e'},{label:'Job Required',data:[90,85,90,75,85,80],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.1)',pointBackgroundColor:'#3b82f6'}]},options:{responsive:true,plugins:{legend:{labels:{color:chartDefaults.color}}},scales:{r:{grid:{color:chartDefaults.gridColor},ticks:{color:chartDefaults.color},pointLabels:{color:chartDefaults.color}}}}});
+  createChart('matchDistChart',{type:'bar',data:{labels:['90-100%','80-90%','70-80%','60-70%','<60%'],datasets:[{label:'Candidates',data:[1,2,5,8,3],backgroundColor:'rgba(34,197,94,0.7)',borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:chartDefaults.gridColor},ticks:{color:chartDefaults.color}},x:{grid:{display:false},ticks:{color:chartDefaults.color}}}}});
+}
+ 
+function initHRCharts(){
+  createChart('hrJobChart',{type:'bar',data:{labels:['Data Sci','Full Stack','DevOps','UX Designer','PM'],datasets:[{label:'Applicants',data:[47,31,19,12,8],backgroundColor:['#22c55e','#3b82f6','#eab308','#ef4444','#92400e'],borderRadius:8}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:chartDefaults.gridColor},ticks:{color:chartDefaults.color}},x:{grid:{display:false},ticks:{color:chartDefaults.color}}}}});
+  createChart('hrMatchChart',{type:'doughnut',data:{labels:['Excellent (>80%)','Moderate (60-80%)','Poor (<60%)'],datasets:[{data:[23,41,60],backgroundColor:['#22c55e','#eab308','#ef4444'],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:chartDefaults.color,padding:12,font:{size:11}}}}}});
+  createChart('hrSkillChart',{type:'bar',data:{labels:['Python','SQL','React','Node.js','Docker','AWS','ML'],datasets:[{label:'Frequency',data:[89,72,61,54,45,38,82],backgroundColor:'rgba(59,130,246,0.7)',borderRadius:6}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:chartDefaults.gridColor},ticks:{color:chartDefaults.color}},y:{grid:{display:false},ticks:{color:chartDefaults.color}}}}});
+  createChart('hrTimeChart',{type:'line',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Applications',data:[8,12,19,15,22,7,4],borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.1)',fill:true,tension:0.4,pointBackgroundColor:'#22c55e'}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:chartDefaults.gridColor},ticks:{color:chartDefaults.color}},x:{grid:{display:false},ticks:{color:chartDefaults.color}}}}});
+}
+ 
+function initAdminCharts(){
+  createChart('adminGrowthChart',{type:'line',data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:[{label:'Users',data:[120,280,450,720,980,1284],borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.1)',fill:true,tension:0.4},{label:'Analyses',data:[200,480,820,1300,2100,3421],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.05)',fill:true,tension:0.4}]},options:{responsive:true,plugins:{legend:{labels:{color:chartDefaults.color}}},scales:{y:{beginAtZero:true,grid:{color:chartDefaults.gridColor},ticks:{color:chartDefaults.color}},x:{grid:{display:false},ticks:{color:chartDefaults.color}}}}});
+  createChart('adminUserChart',{type:'doughnut',data:{labels:['Applicants','HR Teams','Admins'],datasets:[{data:[1200,80,4],backgroundColor:['#22c55e','#3b82f6','#eab308'],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:chartDefaults.color,padding:12}}}}});
+  createChart('adminJobChart',{type:'bar',data:{labels:['Tech','Finance','Healthcare','Marketing','Design'],datasets:[{label:'Jobs',data:[28,9,6,8,5],backgroundColor:['#22c55e','#3b82f6','#eab308','#ef4444','#92400e'],borderRadius:8}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:chartDefaults.gridColor},ticks:{color:chartDefaults.color}},x:{grid:{display:false},ticks:{color:chartDefaults.color}}}}});
+  createChart('adminActivityChart',{type:'line',data:{labels:['00','04','08','12','16','20','24'],datasets:[{label:'Active Users',data:[12,5,45,180,210,165,80],borderColor:'#eab308',backgroundColor:'rgba(234,179,8,0.1)',fill:true,tension:0.4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:chartDefaults.gridColor},ticks:{color:chartDefaults.color}},x:{grid:{display:false},ticks:{color:chartDefaults.color}}}}});
+}
+ 
+// ====== SCROLL ANIMATIONS ======
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});
+},{threshold:0.1});
+document.querySelectorAll('.fade-in').forEach(el=>observer.observe(el));
+ 
+// ====== HERO COUNTERS ======
+setTimeout(()=>{
+  animateCounter(document.getElementById('ctr1'),3421,'');
+  animateCounter(document.getElementById('ctr2'),128,'');
+  animateCounter(document.getElementById('ctr3'),9842,'');
+  document.getElementById('ctr4').textContent='94%';
+},800);
+ 
+// ====== INIT ======
+showSection('home');
+liveAnalyze();
+ 
+console.log('%c🚀 SemantiHire Loaded','color:#22c55e;font-size:1.2rem;font-weight:bold;');
+</script>
+</body>
+</html>
